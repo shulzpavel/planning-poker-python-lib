@@ -783,6 +783,46 @@ def classify_scope_report_bucket(issue: dict[str, Any]) -> Literal["in_work", "i
     return "in_work"
 
 
+_RELEASE_READY_TO_STORE_STATUS = frozenset({"к релизу"})
+_RELEASE_IN_TEST_STATUS_NAMES = frozenset({"тестирование", "к тестированию"})
+
+
+def classify_release_report_bucket(issue: dict[str, Any]) -> Literal["in_work", "in_test", "done", "open_questions", "not_started"]:
+    """Bucket an issue for the mobile release scope report."""
+    status, category = _status_tokens(issue)
+    if status in _RELEASE_READY_TO_STORE_STATUS:
+        return "done"
+    if category == "done" or status in _DONE_STATUS_NAMES:
+        return "done"
+    if status == "пауза" or any(token in status for token in _PAUSE_STATUS_KEYWORDS):
+        return "open_questions"
+    if status in _RELEASE_IN_TEST_STATUS_NAMES:
+        return "in_test"
+    if category == "new" or status in _NOT_STARTED_STATUS_NAMES:
+        return "not_started"
+    return "in_work"
+
+
+def release_done_subgroup(issue: dict[str, Any]) -> Literal["ready_for_release", "done"]:
+    status, _ = _status_tokens(issue)
+    if status in _RELEASE_READY_TO_STORE_STATUS:
+        return "ready_for_release"
+    return "done"
+
+
+def sort_release_done_issues(issues: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    subgroup_rank = {"ready_for_release": 0, "done": 1}
+    return sorted(
+        issues,
+        key=lambda issue: (
+            subgroup_rank.get(release_done_subgroup(issue), 1),
+            -_status_entered_timestamp(issue),
+            jira_priority_rank(issue.get("priority")),
+            str(issue.get("key") or ""),
+        ),
+    )
+
+
 _JIRA_PRIORITY_RANK = {
     "blocker": 0,
     "highest": 0,
@@ -2206,7 +2246,7 @@ def summarize_release_bucket(
     done: list[dict[str, Any]] = []
     open_questions: list[dict[str, Any]] = []
     for issue in issues:
-        bucket = classify_scope_report_bucket(issue)
+        bucket = classify_release_report_bucket(issue)
         if bucket == "done":
             done.append(issue)
         elif bucket == "in_test":
@@ -2237,7 +2277,7 @@ def summarize_release_bucket(
         "by_issue_type": _issue_type_breakdown(issues),
         "in_work": sort_issues_by_jira_priority(in_work),
         "in_test": sort_issues_by_jira_priority(in_test),
-        "done": sort_done_issues_by_recent_status(done),
+        "done": sort_release_done_issues(done),
         "open_questions": sort_issues_by_jira_priority(open_questions),
     },
         version_meta,
