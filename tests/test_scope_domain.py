@@ -183,6 +183,7 @@ def test_classify_scope_report_bucket_flex_statuses():
 def test_classify_release_report_bucket_moves_ready_to_release_into_done():
     assert classify_release_report_bucket(_issue("P-6", 3, status="К релизу", category="indeterminate")) == "done"
     assert classify_release_report_bucket(_issue("P-3", 3, status="Тестирование", category="indeterminate")) == "in_test"
+    assert classify_release_report_bucket(_issue("P-9", 3, status="Ready for Release", category="indeterminate")) == "done"
 
 
 def test_compute_scope_report_groups_plan_and_unplan():
