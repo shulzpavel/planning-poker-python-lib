@@ -783,14 +783,28 @@ def classify_scope_report_bucket(issue: dict[str, Any]) -> Literal["in_work", "i
     return "in_work"
 
 
-_RELEASE_READY_TO_STORE_STATUS = frozenset({"к релизу"})
+_RELEASE_READY_TO_STORE_STATUS = frozenset({"к релизу", "ready for release", "to release", "ready to release", "release ready"})
 _RELEASE_IN_TEST_STATUS_NAMES = frozenset({"тестирование", "к тестированию"})
+
+
+def _is_ready_for_release_status(status: str) -> bool:
+    normalized = (status or "").strip().casefold()
+    if not normalized:
+        return False
+    if normalized in _RELEASE_READY_TO_STORE_STATUS:
+        return True
+    return (
+        "к релиз" in normalized
+        or "ready for release" in normalized
+        or "ready to release" in normalized
+        or normalized.endswith("to release")
+    )
 
 
 def classify_release_report_bucket(issue: dict[str, Any]) -> Literal["in_work", "in_test", "done", "open_questions", "not_started"]:
     """Bucket an issue for the mobile release scope report."""
     status, category = _status_tokens(issue)
-    if status in _RELEASE_READY_TO_STORE_STATUS:
+    if _is_ready_for_release_status(status):
         return "done"
     if category == "done" or status in _DONE_STATUS_NAMES:
         return "done"
@@ -805,7 +819,7 @@ def classify_release_report_bucket(issue: dict[str, Any]) -> Literal["in_work", 
 
 def release_done_subgroup(issue: dict[str, Any]) -> Literal["ready_for_release", "done"]:
     status, _ = _status_tokens(issue)
-    if status in _RELEASE_READY_TO_STORE_STATUS:
+    if _is_ready_for_release_status(status):
         return "ready_for_release"
     return "done"
 
