@@ -4,6 +4,7 @@ from planning_poker_common.scope.domain import (
     apply_priority_queue_comment,
     apply_priority_queue_reorder,
     build_scope_snapshot,
+    classify_release_report_bucket,
     classify_scope_report_bucket,
     compute_scope_metrics,
     compute_scope_metrics_from_sections,
@@ -177,6 +178,11 @@ def test_classify_scope_report_bucket_flex_statuses():
     assert classify_scope_report_bucket(_issue("P-6", 3, status="К релизу", category="indeterminate")) == "in_test"
     assert classify_scope_report_bucket(_issue("P-7", 3, status="Backlog", category="new")) == "not_started"
     assert classify_scope_report_bucket(_issue("P-8", 3, status="К выполнению", category="new")) == "not_started"
+
+
+def test_classify_release_report_bucket_moves_ready_to_release_into_done():
+    assert classify_release_report_bucket(_issue("P-6", 3, status="К релизу", category="indeterminate")) == "done"
+    assert classify_release_report_bucket(_issue("P-3", 3, status="Тестирование", category="indeterminate")) == "in_test"
 
 
 def test_compute_scope_report_groups_plan_and_unplan():
