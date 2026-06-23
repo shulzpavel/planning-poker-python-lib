@@ -1,38 +1,37 @@
 ---
-description: planning-poker-python-lib rules for shared pure Python contracts and release safety
+description: Optional upstream sandbox for planning_poker_common — production copy is vendored in backend services
 globs: "planning_poker_common/**/*.py,tests/**/*.py,pyproject.toml,README.md"
 alwaysApply: false
 ---
 
-# Python Lib Rules - planning-poker-python-lib
+# Python Lib Rules - planning-poker-python-lib (optional upstream)
 
 ## Scope
 
-`planning-poker-python-lib` owns shared pure Python code published as `planning_poker_common`.
+This repo is an **optional sandbox** for editing `planning_poker_common` before syncing into:
 
-Only move logic here when at least two services need the same stable contract and the shared lifecycle is worth the coupling.
+- `planning-poker-jira-service/vendor/planning-poker-common/`
+- `planning-poker-voting-service/vendor/planning-poker-common/`
+
+Production build/deploy does **not** pull this repo.
 
 ## Read Before Changing
 
-- Shared lib process: `../planning-poker-dev/docs/architecture/PYTHON-LIB.md`.
+- Vendoring process: `../planning-poker-dev/docs/architecture/PYTHON-LIB.md`.
+- Sync script: `../planning-poker-dev/scripts/sync-vendor-common.sh`.
 - Service boundaries: `../planning-poker-dev/docs/architecture/SERVICES.md`.
-- Development practices: `../planning-poker-dev/docs/development/GUIDE.md`.
 
 ## Implementation Rules
 
 - Keep the library pure Python and free of service runtime dependencies.
 - Do not import FastAPI, aiohttp clients, Redis, Postgres, service config or application adapters.
-- Prefer stable value objects, parsing/normalization helpers and shared contract logic.
-- Avoid moving code here for one-service convenience.
-- Preserve backward compatibility for consumers unless a breaking change is explicitly planned.
-- Update versioning/pinning docs when release behavior changes.
+- After changes here, run `./scripts/sync-vendor-common.sh` from `planning-poker-dev` and `make backend-test`.
 
 ## Testing
 
-- Changed shared logic requires tests in `tests/`.
-- Run `python3 -m pytest -q` before commit/push.
-- For consumer-impacting changes, also run affected service tests or `make test` from `planning-poker-dev`.
+- Changed shared logic requires tests in `tests/` here **and** regression in jira/voting service tests after sync.
+- Run `python3 -m pytest -q` in this repo, then `make backend-test` from `planning-poker-dev`.
 
 ## Documentation
 
-Update `README.md` and `../planning-poker-dev/docs/architecture/PYTHON-LIB.md` when public behavior, release process or consumer contract changes.
+Update `README.md` and `../planning-poker-dev/docs/architecture/PYTHON-LIB.md` when workflow or consumer contract changes.
